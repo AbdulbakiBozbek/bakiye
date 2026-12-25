@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String        @id @default("default-user")
+  name            String        @default("Baki")
+  ownerName       String        @default("Baki")
+  portfolioLabel  String        @default("Kişisel Portföy")
+  avatarColor     String        @default("#4338CA")
+  email           String        @default("baki@bakiye.app")
+  defaultCurrency String        @default("TRY")
+  theme           String        @default("lavanta")
+  privacyMode     Boolean       @default(false)
+  isDemo          Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  institutions    Institution[]
+  assets          Asset[]
+  transactions    Transaction[]
+  budgetItems     BudgetItem[]
+  installments    Installment[]
+  savingsGoals    SavingsGoal[]
+}
+
+model Institution {
+  id          String        @id @default(cuid())
+  userId      String        @default("default-user")
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  type        String        // BANKA | ARACI_KURUM | KRIPTO_BORSA | CUZDAN | NAKIT
+  shortCode   String
+  color       String        @default("#4338CA")
+  isSeeded    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+
+  assets       Asset[]
+  transactions Transaction[]
+  budgetItems  BudgetItem[]
+  installments Installment[]
+  savingsGoals SavingsGoal[]
+
+  @@index([userId])
+}
+
+model Asset {
+  id             String       @id @default(cuid())
+  userId         String       @default("default-user")
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId  String
+  institution    Institution  @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  symbol         String
+  name           String
+  category       String       // BIST | ABD | KRIPTO | FON | NAKIT
+  currency       String       @default("TRY") // TRY | USD
+  quantity       Float        @default(0)
+  avgCost        Float        @default(0)
+  manualPrice    Float?
+  lastPrice      Float        @default(0)
+  lastChangePct  Float        @default(0)
+  isSeeded       Boolean      @default(false)
+  priceUpdatedAt DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  transactions   Transaction[]
+
+  @@unique([userId, institutionId, symbol])
+  @@index([userId])
+  @@index([institutionId])
+}
+
+model Transaction {
+  id            String       @id @default(cuid())
+  userId        String       @default("default-user")
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId String?
+  institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  assetId       String?
+  asset         Asset?       @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  goalId        String?
+  goal          SavingsGoal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  installmentId String?
+  installment   Installment? @relation(fields: [installmentId], references: [id], onDelete: SetNull)
+  kind          String       // ALIM | SATIM | GELIR | GIDER | TAKSIT_ODEME | KUMBARA_AKTARIM | TEMETTU
+  title         String
+  symbol        String?
+  category      String
+  amount        Float
+  currency      String       @default("TRY")
+  quantity      Float?
+  unitPrice     Float?
+  date          DateTime     @default(now())
+  note          String?
+  isSeeded      Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+
+  @@index([userId, date])
+}
+
+model BudgetItem {
+  id            String       @id @default(cuid())
+  userId        String       @default("default-user")
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId String?
+  institution   Institution? @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  type          String       // GELIR | SABIT_GIDER | PLANLI_GIDER
+  title         String
+  category      String
+  amount        Float
+  currency      String       @default("TRY")
+  dayOfMonth    Int?
+  dueDateLabel  String?
+  isActive      Boolean      @default(true)
+  isSeeded      Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+
+  @@index([userId, type])
+}
+
+model Installment {
+  id              String        @id @default(cuid())
+  userId          String        @default("default-user")
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId   String?
+  institution     Institution?  @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  title           String
+  category        String
+  totalAmount     Float
+  monthlyAmount   Float
+  currency        String        @default("TRY")
+  paidCount       Int           @default(0)
+  totalCount      Int
+  startMonthLabel String        @default("Eyl 2026")
+  endMonthLabel   String
+  isActive        Boolean       @default(true)
+  isSeeded        Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+
+  transactions    Transaction[]
+
+  @@index([userId])
+}
+
+model SavingsGoal {
+  id              String        @id @default(cuid())
+  userId          String        @default("default-user")
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  institutionId   String?
+  institution     Institution?  @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  title           String
+  category        String
+  targetAmount    Float
+  currentAmount   Float         @default(0)
+  currency        String        @default("TRY")
+  targetDateLabel String
+  color           String        @default("#4338CA")
+  isCompleted     Boolean       @default(false)
+  completedAt     DateTime?
+  isSeeded        Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+
+  transactions    Transaction[]
+
+  @@index([userId])
+}
+
+model PriceCache {
+  symbol    String   @id
+  category  String
+  price     Float
+  changePct Float    @default(0)
+  currency  String   @default("TRY")
+  source    String   @default("fallback")
+  updatedAt DateTime @default(now())
+}
+
+model AppAuth {
+  id             String   @id @default("global")
+  passwordHash   String
+  sessionVersion Int      @default(1)
+  updatedAt      DateTime @updatedAt
+}

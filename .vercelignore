@@ -1,0 +1,10 @@
+prisma/dev.db
+prisma/dev.db-journal
+prisma/dev.db-shm
+prisma/dev.db-wal
+Bakiye-Baslat.bat
+DESIGN.md
+AGENTS.md
+test-results
+.env
+.env.*
